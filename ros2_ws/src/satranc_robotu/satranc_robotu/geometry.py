@@ -36,7 +36,8 @@ class Geometry:
     L2: float = 0.24           # üst kol
     L3: float = 0.30           # ön kol
     L4: float = 0.14           # bilek → parmak ucu
-    tilt_deg: float = 20.0     # tutucunun dikeyden eğimi
+    tilt_deg: float = 20.0     # tutucunun dikeyden eğimi (tabandan uzak sıralarda, üstü tabana doğru)
+    tilt_near_deg: float = -15.0  # tabana yakın sıralarda ters eğim: bilek arkadaki sıradaki taşlara çarpmaz
     grasp_frac: float = 0.45   # kavrama yüksekliği / taş boyu
     clearance: float = 0.03    # taşırken en uzun taşın üstünde bırakılan pay
 
@@ -74,6 +75,14 @@ class Geometry:
     def zone_slots(self):
         return self.zone_cols * self.zone_rows
 
+    def tilt_at(self, y):
+        """Tutucu eğimi (derece). 3. sıranın önünde tilt_deg, 7. sıranın arkasında tilt_near_deg,
+        arada doğrusal geçiş. Taban 8. sıranın arkasında olduğundan, yakın sıralarda bileğin
+        tabana doğru yatması 8. sıradaki şaha/vezire çarpar; eğim ters çevrilince bilek boş tarafa yatar."""
+        y0, y1 = -self.half + 2.5 * self.s, -self.half + 6.5 * self.s
+        k = min(1.0, max(0.0, (y - y0) / (y1 - y0)))
+        return self.tilt_deg + (self.tilt_near_deg - self.tilt_deg) * k
+
     def base_xy(self):
         return (0.0, self.half + self.base_gap)
 
@@ -96,7 +105,7 @@ class Geometry:
         xb, yb = self.board_to_base(x, y)
         th1 = math.atan2(yb, xb)
         r = math.hypot(xb, yb)
-        ph4 = -math.pi / 2 + math.radians(self.tilt_deg)
+        ph4 = -math.pi / 2 + math.radians(self.tilt_at(y))
         wr = r - self.L4 * math.cos(ph4)
         dz = z - self.L4 * math.sin(ph4) - self.L1
         D = math.hypot(wr, dz)
