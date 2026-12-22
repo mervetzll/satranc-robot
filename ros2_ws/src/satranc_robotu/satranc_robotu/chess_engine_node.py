@@ -30,7 +30,7 @@ class ChessEngine(Node):
             self.engine = chess.engine.SimpleEngine.popen_uci(path)
             self.get_logger().info(f'Stockfish açıldı: {path}')
         except (FileNotFoundError, OSError, chess.engine.EngineError):
-            self.get_logger().warn('Stockfish bulunamadı; robot rastgele yasal hamle oynayacak. Kurulum: sudo apt install stockfish')
+            self.get_logger().warning('Stockfish bulunamadı; robot rastgele yasal hamle oynayacak. Kurulum: sudo apt install stockfish')
         self.move_pub = self.create_publisher(String, '/chess_move', 10)
         self.create_subscription(String, '/human_move', self.on_human, 10)
         self.create_subscription(String, '/move_done', self.on_done, 10)
@@ -44,7 +44,7 @@ class ChessEngine(Node):
 
     def on_human(self, msg):
         if self.pending_human or self.board.turn == self.robot_white:
-            self.get_logger().warn('Robotun sırası veya hareket devam ediyor')
+            self.get_logger().warning('Robotun sırası veya hareket devam ediyor')
             return
         try:
             move = chess.Move.from_uci(msg.data.strip())

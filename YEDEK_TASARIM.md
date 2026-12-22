@@ -1,10 +1,10 @@
 # Yedek tasarım: eski 5 eksenli kol + RoboChess uzun çeneli gripper
 
 Bu dal (`yedek-tasarim`) asıl tasarımdan ayrı tutulur. Asıl tasarım, ekibin 4 eksenli DS5160 kolu, `main` dalında ve ayrı bir pakette sürüyor.
-Burada eski 5 eksenli kolun ölçüleri aynen korunur, yalnız tutucu yeni uzun çeneli gripperla değiştirildi:
+Burada eski 5 eksenli kolun ölçüleri aynen korunur, tutucu yeni uzun çeneli gripperla değiştirildi:
 - kol: L1 100, L2 240, L3 300 mm;
-- servolar: MG996R, DS3235, DS3218, MG996R, MG90S;
-- taban tahtadan 95 mm.
+- taban tahtadan 95 mm;
+- **servolar:** kolun 5 ekseninin hepsinde DS5160 (162 g, 6 V'ta yaklaşık 58 kg·cm durma torku), gripperda EMAX ES3054 (4,8–6 V, 3,0/3,5 kg·cm, 0,15/0,13 s/60°). Eski servolar MG996R, DS3235, DS3218, MG996R ve MG90S'ti.
 
 ## Ne değişti
 
@@ -15,6 +15,7 @@ Burada eski 5 eksenli kolun ölçüleri aynen korunur, yalnız tutucu yeni uzun 
 | `satranc_robotu/world_models.py` | Boardson tahtası (18 mm ızgara ve tepsiler) ile taşların STL meshleri. Taşın çarpışma modeli: taban, Ø22 halka ve ince üst gövde. |
 | `satranc_robotu/move_executor.py` | Çene açık/kapalı değerleri yeni gripper için. |
 | `launch/gazebo.launch.py` | `gz_args` seçeneği (örneğin pencere açmadan `gz_args:="-r -s empty.sdf"`). |
+| URDF servo değerleri | Dirsek, bilek ve dönüş servosu 162 g (DS5160); bütün eklemlerin tork sınırı 5,69 N·m. |
 | `meshes/` | Gripper, çeneler, tahta ve 6 taşın STL dosyaları. |
 
 ## Test sonuçları
@@ -55,31 +56,35 @@ Paketin kendi ters kinematiği (`Geometry.ik`) aynı 6 kareyi buluyor.
 
 ### 3. Statik tork testi (`tests/yedek/tork_eski.py`)
 
-Değerler kg·cm, yüzde 6 V durma torkuna oran.
+Değerler kg·cm, parantez içinde 6 V durma torkuna oran.
 
-| Durum | Omuz DS3235 (32) | Dirsek DS3218 (20,5) | Bilek MG996R (11) |
+| Durum | Omuz | Dirsek | Bilek |
 |---|---|---|---|
-| Eski tutucu, kol yatay, 45 g şah | 15,5 (%48) | 7,0 (%34) | 0,8 (%7) |
-| **Yeni gripper, kol yatay, 45 g şah** | **23,7 (%74)** | **12,6 (%61)** | **3,1 (%28)** |
-| Yeni gripper, kol yatay, 100 g yük | 27,9 (%87) | 15,5 (%76) | 4,4 (%40) |
-| Yeni gripper, gerçek çalışma (gripper dik, 58 kare, şah) | 18,8 (%59, a1) | 9,5 (%46, c1) | ~0 |
+| Eski servolar + eski tutucu, kol yatay, 45 g şah | 15,5 (%48) | 7,0 (%34) | 0,8 (%7) |
+| Eski servolar + yeni gripper, kol yatay, 45 g şah | 23,7 (%74) | 12,6 (%61) | 3,1 (%28) |
+| **DS5160 + yeni gripper, kol yatay, 45 g şah** | **40,2 (%69)** | **20,6 (%35)** | **3,4 (%6)** |
+| DS5160 + yeni gripper, kol yatay, 100 g yük | 44,5 (%77) | 23,5 (%41) | 4,7 (%8) |
+| DS5160 + yeni gripper, gerçek çalışma (gripper dik, şah) | 33,7 (%58, a1) | 17,2 (%30, c1) | ~0 |
 
-Kabuller:
-- kol 3,1 g/cm (alüminyum ve kablo);
-- servolar: DS3218 60 g, MG996R 55 g, MG90S 13,4 g;
-- gripper: gövde ile plaka ve dişli 79 g, ES3054 20 g, 2 çene 53,2 g, adaptör 5 g.
+- DS5160'lar ağır: 5 × 162 g + ES3054 = 830 g servo; eski servolar toplam 257 g. Bu yüzden tork değerleri arttı, ama servo çok daha güçlü olduğu için oranlar düştü.
+- En çok zorlanan eklem omuz. Bilekteki dönüş eklemi (J5) kaldırılırsa, ekibin 4 eksenli tasarımında olduğu gibi, kol yatayken omuz %54'e iner.
+- DS5160'ın J5'te daha uzun bir bağlantı gerektirmesi erişimi değiştirmiyor: bilek → J5 flanşı 42, 60 ya da 70 mm olsa da 58/64.
+- Kabuller: kol 3,1 g/cm (alüminyum ve kablo); gripper gövdesi, plaka ve dişli 79 g, ES3054 20 g, 2 çene 53,2 g, adaptör 5 g.
+- DS5160 durma torku ekibin mekanik raporundaki orandan alındı: %63 = 36,5 kg·cm. Durma torku sürekli tork değildir, kol uzun süre tam açık tutulmamalı.
 
-Durma torku sürekli tork değildir. Kol uzun süre tam açık tutulmamalı.
+### 4. Gazebo testi (DS5160 modeliyle)
 
-### 4. Gazebo testi
+Gazebo pencere açılmadan çalıştırıldı; taşlar çenelerle sürtünmeyle kavranıp taşındı.
+- İlk denemede (çeneler halkayı 1,3 mm sıkarken) e2e4 tuttu, ama siyahın e7e5'inde piyon bir kez kaydı ve yerinde kaldı.
+- Sıkma 1,8 mm'ye çıkarıldı (ped iç yüzü eksenden 10 mm). Sonra 6 hamle oynandı: e2e4 e7e5, d2d4 e5d4 (yeme), c2c4 c7c5. Her taş hedef karesine 0,1–0,3 mm hatayla kondu; yenen d piyonu beyaz tepsinin gözüne gitti. Yerinde olmayan taş: 0.
 
-Pencere açmadan Gazebo'da e2e4 oynandı, Stockfish e7e5 ile cevap verdi. Kol iki hamleyi de yaptı.
-e2 piyonu çenelerle sürtünmeyle kavranıp taşındı ve e4'te (x 0,025, y −0,025 m) durdu.
+Testte bulunan ve düzeltilen hata: `chess_engine_node.py`, sıra robottayken insan hamlesi gelince `get_logger().warn` yüzünden çöküyordu. Bu dalda `warning` yapıldı; aynı hata `web_gateway.py`'de de vardı.
 
 ## Bilinen eksikler
 
 - Gripper gövdesinin bilek çatalı (ekip modelinde bileğin arkasında kalan 19 mm), J5 flanşına bağlanacak bir adaptörle değiştirilmeli. Adaptör çizilmedi, 5 g sayıldı.
 - 1. sıradaki 6 kareye kol yetişmiyor. Yürütücü böyle bir hamlede "Ulaşılamayan nokta" hatası verir ve durur.
+- Kavrama fizikle yapılıyor; 6 hamlede sorun çıkmadı ama uzun oyunlarda kayma yeniden denenmeli.
 - Tarayıcı simülatörü (`docs/simulator.html`) ve sunum dosyaları hâlâ eski tutucuyu gösteriyor.
 
 ## Çalıştırma (WSL)

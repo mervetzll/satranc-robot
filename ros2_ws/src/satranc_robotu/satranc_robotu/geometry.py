@@ -18,7 +18,7 @@ REAL_PIECE = {
 RING_D = 0.022
 RING_Z = (0.0145, 0.023)
 GRIP_OPEN = 0.0063      # çene eklemi: açık (her çene 7,3 mm dışarı)
-GRIP_CLOSE = -0.0008    # kapalı: ped halkayı 1,3 mm sıkar
+GRIP_CLOSE = -0.0008    # kapalı: ped halkayı 1,8 mm sıkar
 
 # Staunton oranları: (boy / kare kenarı, taban çapı / kare kenarı)
 PIECE = {

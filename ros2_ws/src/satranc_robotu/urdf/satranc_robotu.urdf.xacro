@@ -25,20 +25,20 @@
   <xacro:property name="base_r" value="0.085"/>
   <xacro:property name="base_h" value="0.014"/>
   <xacro:property name="link_kg_m" value="${0.66 if pink else 0.31}"/>   <!-- 2,5 g/cm kol + 0,6 g/cm kablo -->
-  <xacro:property name="m_elbow_servo" value="0.060"/>  <!-- DS3218 -->
-  <xacro:property name="m_wrist_servo" value="0.055"/>  <!-- MG996R -->
-  <xacro:property name="m_roll_servo" value="0.0134"/>  <!-- MG90S -->
+  <xacro:property name="m_elbow_servo" value="0.162"/>  <!-- DS5160 -->
+  <xacro:property name="m_wrist_servo" value="0.162"/>  <!-- DS5160 -->
+  <xacro:property name="m_roll_servo" value="0.162"/>  <!-- DS5160 -->
   <xacro:property name="m_gripper" value="0.104"/>     <!-- gripper gövdesi + ön plaka + dişli 79 g, ES3054 20 g, adaptör 5 g -->
   <xacro:property name="m_cene" value="0.0266"/>      <!-- bir uzun çene, PETG -->
   <xacro:property name="wrist_len" value="0.042"/>      <!-- bilek ekseni → dönüş ekseni -->
   <xacro:property name="tcp" value="${L4 - wrist_len}"/> <!-- dönüş ekseni → parmak ucu -->
 
-  <!-- Eklem tork sınırları, N·m (6 V durma torku) -->
-  <xacro:property name="eff_j1" value="1.08"/>   <!-- MG996R 11 kg·cm -->
-  <xacro:property name="eff_j2" value="3.14"/>   <!-- DS3235 32 kg·cm -->
-  <xacro:property name="eff_j3" value="2.01"/>   <!-- DS3218 20,5 kg·cm -->
-  <xacro:property name="eff_j4" value="1.08"/>   <!-- MG996R -->
-  <xacro:property name="eff_j5" value="0.216"/>  <!-- MG90S 2,2 kg·cm -->
+  <!-- Eklem tork sınırları, N·m (6 V durma torku). Bütün eksenler DS5160, gripper ES3054. -->
+  <xacro:property name="eff_j1" value="5.69"/>  <!-- DS5160 ~58 kg·cm -->
+  <xacro:property name="eff_j2" value="5.69"/>  <!-- DS5160 ~58 kg·cm -->
+  <xacro:property name="eff_j3" value="5.69"/>  <!-- DS5160 ~58 kg·cm -->
+  <xacro:property name="eff_j4" value="5.69"/>  <!-- DS5160 ~58 kg·cm -->
+  <xacro:property name="eff_j5" value="5.69"/>  <!-- DS5160 ~58 kg·cm -->
   <xacro:property name="eff_grip" value="49"/>   <!-- ES3054 3,5 kg·cm / pinyon yarıçapı 7 mm -->
 
   <xacro:macro name="box_inertial" params="m x y z ox">
@@ -228,7 +228,7 @@
   </link>
 
   <!-- Uzun çeneler. Eklem değeri = çenenin model konumundan kayması (m): -0,001 kapalı (Ø22 halkayı sıkar), +0,0065 açık.
-       Çarpışma modeli yalnızca halkayı tutan ped: taş tabanından 14,5-23 mm yükseklikte, iç yüzü eksenden 10,5 mm + kayma. -->
+       Çarpışma modeli yalnızca halkayı tutan ped: taş tabanından 14,5-23 mm yükseklikte, iç yüzü eksenden 10 mm + kayma (kapalıyken halkayı 1,8 mm sıkar). -->
   <xacro:macro name="cene" params="side sign mesh">
     <joint name="finger_${side}_joint" type="prismatic">
       <parent link="gripper"/>
@@ -242,7 +242,7 @@
       <visual><origin xyz="-0.540 0 -0.130"/>
         <geometry><mesh filename="package://satranc_robotu/meshes/${mesh}.stl" scale="0.001 0.001 0.001"/></geometry>
         <material name="turuncu"/></visual>
-      <collision><origin xyz="${0.2214 - 0.01875} ${sign*0.012} 0"/><geometry><box size="0.0085 0.003 0.012"/></geometry></collision>
+      <collision><origin xyz="${0.2214 - 0.01875} ${sign*0.0115} 0"/><geometry><box size="0.0085 0.003 0.012"/></geometry></collision>
       <inertial><origin xyz="0.158 ${sign*0.0195} 0"/><mass value="${m_cene}"/>
         <inertia ixx="1.5e-6" ixy="0" ixz="0" iyy="2.5e-5" iyz="0" izz="2.5e-5"/></inertial>
     </link>

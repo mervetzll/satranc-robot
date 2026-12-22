@@ -51,7 +51,7 @@ class WebGateway(Node):
             if self.reset_session and state['session'] != self.reset_session:
                 self.reset_session = None
         except (ValueError, KeyError, TypeError, IndexError):
-            self.get_logger().warn('Geçersiz robot_state mesajı')
+            self.get_logger().warning('Geçersiz robot_state mesajı')
 
     def on_joints(self, msg):
         joints = dict(zip(msg.name, msg.position))
