@@ -36,8 +36,10 @@ def board_sdf(g: Geometry):
     parts = [
         f'<collision name="tahta"><pose>0 0 {t / 2} 0 0 0</pose>'
         f'<geometry><box><size>{size} {size} {t}</size></box></geometry></collision>',
-        _box_visual('cerceve', 0, 0, t / 2 - 0.0005, size, size, t - 0.001, TRAY),
     ]
+    # Çerçeve, tahta kalınken çizilir; 1 mm'lik yüzeyde kalınlık 0 olur ve Gazebo 0'ı 1 m sayıp dev bir kutu çizer
+    if t - 0.001 > 0.0005:
+        parts.append(_box_visual('cerceve', 0, 0, t / 2 - 0.0005, size, size, t - 0.001, TRAY))
     for f in range(8):
         for r in range(8):
             x, y = g.square_xy(FILES[f] + str(r + 1))
