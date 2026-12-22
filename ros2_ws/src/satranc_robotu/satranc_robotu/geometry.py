@@ -9,6 +9,17 @@ from dataclasses import dataclass
 
 FILES = 'abcdefgh'
 
+# YEDEK TASARIM: RoboChess taşları (RoboChess_Taslar STL, keçe dahil): boy ve taban çapı, metre.
+# Uzun çeneler her taşı aynı Ø22 halkadan (tabandan 14,5-23 mm) tutar.
+REAL_PIECE = {
+    'K': (0.095, 0.040), 'Q': (0.085, 0.036), 'B': (0.070, 0.030),
+    'N': (0.060, 0.030), 'R': (0.055, 0.027), 'P': (0.050, 0.024),
+}
+RING_D = 0.022
+RING_Z = (0.0145, 0.023)
+GRIP_OPEN = 0.0063      # çene eklemi: açık (her çene 7,3 mm dışarı)
+GRIP_CLOSE = -0.0008    # kapalı: ped halkayı 1,3 mm sıkar
+
 # Staunton oranları: (boy / kare kenarı, taban çapı / kare kenarı)
 PIECE = {
     'K': (1.75, 0.78), 'Q': (1.55, 0.76), 'B': (1.30, 0.70),
@@ -28,39 +39,39 @@ def _wrap(a):
 class Geometry:
     s: float = 0.05            # kare kenarı
     base_gap: float = 0.095    # taban merkezi → tahta kenarı
-    zone_gap: float = 0.01     # bölme ile tahta arası
+    zone_gap: float = 0.03     # Boardson: yan tepsiler tahtadan 30 mm uzakta
     zone_cols: int = 4         # 4×4 bölme: yenebilecek 15 taşın hepsi sığar
     zone_rows: int = 4
-    board_top: float = 0.006   # Gazebo'daki tahtanın üst yüzeyi
+    board_top: float = 0.001   # karelerin renkli plakası 1 mm; taşlar Boardson ızgarasının içinde masada durur
     L1: float = 0.10           # zemin → omuz ekseni
     L2: float = 0.24           # üst kol
     L3: float = 0.30           # ön kol
-    L4: float = 0.14           # bilek → parmak ucu
-    tilt_deg: float = 20.0     # tutucunun dikeyden eğimi (tabandan uzak sıralarda, üstü tabana doğru)
-    tilt_near_deg: float = -15.0  # tabana yakın sıralarda ters eğim: bilek arkadaki sıradaki taşlara çarpmaz
+    L4: float = 0.2634         # bilek ekseni → taşın tabanı (uzun çeneli gripper, J5 flanşı 42 mm + 221,4 mm)
+    tilt_deg: float = 0.0      # uzun çene dik inmeli: 1° eğimde bile hedef/komşu taşa çarpar (egim testi)
+    tilt_near_deg: float = 0.0
     grasp_frac: float = 0.45   # kavrama yüksekliği / taş boyu
-    clearance: float = 0.03    # taşırken en uzun taşın üstünde bırakılan pay
+    clearance: float = 0.005   # taşırken taşın tabanı en uzun taşın (95 mm) tepesinden bu kadar yukarıda
 
     @property
     def half(self):
         return 4 * self.s
 
     def piece_h(self, t):
-        return PIECE[t][0] * self.s
+        return REAL_PIECE[t][0]
 
     def piece_d(self, t):
-        return PIECE[t][1] * self.s
+        return REAL_PIECE[t][1]
 
     def grasp_d(self, t):
-        # kavrama noktasındaki gövde çapı (taban çapının %62'si, tahmin)
-        return 0.62 * self.piece_d(t)
+        return RING_D
 
     def grasp_z(self, t):
-        return self.board_top + self.grasp_frac * self.piece_h(t)
+        # ters kinematiğin hedefi tutma noktası = taşın tabanı (çene halkayı sabit yükseklikte tutar)
+        return self.board_top
 
     def travel_z(self):
-        # en uzun taşın tepesi + pay + taşınan taşın parmak ucundan sarkan kısmı
-        return self.board_top + self.piece_h('K') + self.clearance + self.grasp_frac * self.piece_h('K')
+        # taşınan taşın tabanı en uzun taşın tepesinin üstünde
+        return self.board_top + self.piece_h('K') + self.clearance
 
     def square_xy(self, key):
         f, r = FILES.index(key[0]), int(key[1]) - 1

@@ -25,7 +25,7 @@ from rclpy.qos import QoSProfile, DurabilityPolicy
 from std_msgs.msg import String
 from trajectory_msgs.msg import JointTrajectoryPoint
 
-from .geometry import Geometry
+from .geometry import GRIP_CLOSE, GRIP_OPEN, Geometry
 
 ARM_JOINTS = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5']
 GRIP_JOINTS = ['finger_left_joint', 'finger_right_joint']
@@ -217,8 +217,8 @@ class MoveExecutor(Node):
         g = self.g
         (ax, ay), (bx, by) = self.xy(a), self.xy(b)
         tz, gz = g.travel_z(), g.grasp_z(t)
-        open_w = g.grasp_d(t) / 2 + 0.0035   # her yanda 3,5 mm açılma payı
-        close_w = g.grasp_d(t) / 2 - 0.0025  # 2,5 mm sıkıştır: konum denetiminde kavrama kuvveti
+        open_w = GRIP_OPEN     # uzun çene: eklem değeri kayma (m), her taş aynı halkadan tutulur
+        close_w = GRIP_CLOSE
         self.say(f'{t}: {a[1] if a[0] == "sq" else "bölme"} → {b[1] if b[0] == "sq" else "bölme"}')
         steps = [
             lambda: self.move_to((ax, ay, tz), 'cyl'),

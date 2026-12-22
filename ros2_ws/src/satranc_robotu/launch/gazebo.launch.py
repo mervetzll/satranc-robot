@@ -30,7 +30,7 @@ def generate_launch_description():
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(PathJoinSubstitution([FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])),
-        launch_arguments={'gz_args': '-r empty.sdf'}.items(),
+        launch_arguments={'gz_args': LaunchConfiguration('gz_args')}.items(),
     )
     rsp = Node(package='robot_state_publisher', executable='robot_state_publisher',
                parameters=[{'robot_description': robot_description}, sim_time], output='screen')
@@ -74,5 +74,5 @@ def generate_launch_description():
                 arguments=['-d', PathJoinSubstitution([pkg, 'rviz', 'satranc.rviz'])],
                 additional_env={'QT_QPA_PLATFORM': 'xcb'})
 
-    return LaunchDescription([DeclareLaunchArgument('rviz', default_value='false'), DeclareLaunchArgument('style', default_value='alu', choices=['alu', 'pink']), gazebo, rsp, clock, spawn_robot, spawn_board, *spawn_pieces,
+    return LaunchDescription([DeclareLaunchArgument('gz_args', default_value='-r empty.sdf'), DeclareLaunchArgument('rviz', default_value='false'), DeclareLaunchArgument('style', default_value='alu', choices=['alu', 'pink']), gazebo, rsp, clock, spawn_robot, spawn_board, *spawn_pieces,
                               controllers, executor, engine, rviz])

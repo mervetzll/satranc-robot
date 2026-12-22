@@ -3,7 +3,18 @@
 Tahta durağan bir modeldir: 64 kare, iki bölme tepsisi. Taşlar fizik uygulanan iki
 silindirden oluşur: geniş taban ve kavranan ince gövde. Ölçüler Geometry'den gelir.
 """
-from .geometry import FILES, Geometry
+import math
+import os
+
+from .geometry import FILES, RING_D, RING_Z, Geometry
+
+try:
+    from ament_index_python.packages import get_package_share_directory
+    MESH = os.path.join(get_package_share_directory('satranc_robotu'), 'meshes')
+except Exception:  # paket kurulu değilse (testler)
+    MESH = os.path.join(os.path.dirname(__file__), '..', 'meshes')
+MESH_ADI = {'K': 'sah', 'Q': 'vezir', 'B': 'fil', 'N': 'at', 'R': 'kale', 'P': 'piyon'}
+KUTLE = {'K': 0.045, 'Q': 0.040, 'B': 0.032, 'N': 0.032, 'R': 0.030, 'P': 0.022}
 
 WHITE = '0.93 0.90 0.84 1'
 BLACK = '0.17 0.18 0.20 1'
@@ -44,14 +55,22 @@ def board_sdf(g: Geometry):
             x, y = g.zone_xy(side, i)
             parts.append(_box_visual(f'goz_{side}{i}', x, y, t + 0.0005, s * 0.92, s * 0.92, 0.001,
                                      RESERVE if i == 0 else LIGHT))
+    # Boardson.stl: 18 mm ızgara duvarları ve iki yan tepsi (8. sıra kenarı stl'de y = 0)
+    parts.append('<visual name="boardson"><pose>%.4f %.4f 0 0 0 %.6f</pose><geometry><mesh>'
+                 '<uri>file://%s</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>'
+                 '<material><ambient>0.80 0.62 0.40 1</ambient><diffuse>0.80 0.62 0.40 1</diffuse></material></visual>'
+                 % (h, h, math.pi, os.path.abspath(os.path.join(MESH, 'tahta.stl'))))
     return ('<?xml version="1.0"?><sdf version="1.9"><model name="tahta"><static>true</static>'
             '<link name="link">' + ''.join(parts) + '</link></model></sdf>')
 
 
-def piece_sdf(g: Geometry, t, color, mass=0.040):
-    hgt, rb, rg = g.piece_h(t), g.piece_d(t) / 2, g.grasp_d(t) / 2
-    hb = 0.15 * hgt            # taban diskinin yüksekliği
-    hg = hgt - hb              # kavranan gövdenin yüksekliği
+def piece_sdf(g: Geometry, t, color, mass=None):
+    """RoboChess taşı: görünüş STL meshi; çarpışma taban + Ø22 halka + ince üst gövde."""
+    mass = KUTLE[t] if mass is None else mass
+    hgt, rb, rg = g.piece_h(t), g.piece_d(t) / 2 * 0.9, RING_D / 2
+    hb = RING_Z[0]             # taban
+    hg = RING_Z[1] - RING_Z[0]  # halka (çenelerin tuttuğu yer)
+    hu = hgt - RING_Z[1]        # üst gövde (çarpışma için ince silindir)
     rgba = WHITE if color == 'w' else BLACK
     ixx = mass * (3 * rg * rg + hgt * hgt) / 12
     izz = mass * rg * rg / 2
@@ -63,11 +82,21 @@ def piece_sdf(g: Geometry, t, color, mass=0.040):
                 f'<visual name="{name}"><pose>0 0 {z} 0 0 0</pose>{geo}'
                 f'<material><ambient>{rgba}</ambient><diffuse>{rgba}</diffuse></material></visual>')
 
+    def col(name, r, length, z):
+        geo = f'<geometry><cylinder><radius>{r}</radius><length>{length}</length></cylinder></geometry>'
+        return f'<collision name="{name}"><pose>0 0 {z} 0 0 0</pose>{geo}{surface}</collision>'
+
+    mesh = os.path.abspath(os.path.join(MESH, MESH_ADI[t] + '.stl'))
+    yaw = 0.0 if color == 'w' else math.pi
+    gorunus = (f'<visual name="mesh"><pose>0 0 0 0 0 {yaw}</pose><geometry><mesh><uri>file://{mesh}</uri>'
+               f'<scale>0.001 0.001 0.001</scale></mesh></geometry>'
+               f'<material><ambient>{rgba}</ambient><diffuse>{rgba}</diffuse></material></visual>')
     return ('<?xml version="1.0"?><sdf version="1.9"><model name="tas"><link name="link">'
-            f'<inertial><pose>0 0 {hgt / 2} 0 0 0</pose><mass>{mass}</mass>'
+            f'<inertial><pose>0 0 {hgt / 3} 0 0 0</pose><mass>{mass}</mass>'
             f'<inertia><ixx>{ixx}</ixx><iyy>{ixx}</iyy><izz>{izz}</izz>'
             '<ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>'
-            + cyl('taban', rb, hb, hb / 2) + cyl('govde', rg, hg, hb + hg / 2)
+            + col('taban', rb, hb, hb / 2) + col('halka', rg, hg, hb + hg / 2)
+            + col('ust', 0.008, hu, RING_Z[1] + hu / 2) + gorunus
             + '</link></model></sdf>')
 
 
