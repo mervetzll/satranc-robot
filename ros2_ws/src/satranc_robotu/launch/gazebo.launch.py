@@ -7,6 +7,9 @@ import math
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.actions import AppendEnvironmentVariable
+import os
+from ament_index_python.packages import get_package_share_directory
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch.actions import IncludeLaunchDescription, RegisterEventHandler
@@ -74,5 +77,7 @@ def generate_launch_description():
                 arguments=['-d', PathJoinSubstitution([pkg, 'rviz', 'satranc.rviz'])],
                 additional_env={'QT_QPA_PLATFORM': 'xcb'})
 
-    return LaunchDescription([DeclareLaunchArgument('gz_args', default_value='-r empty.sdf'), DeclareLaunchArgument('rviz', default_value='false'), DeclareLaunchArgument('style', default_value='alu', choices=['alu', 'pink']), gazebo, rsp, clock, spawn_robot, spawn_board, *spawn_pieces,
+    # Gazebo arayüzü URDF'deki package:// meshlerini (gripper, çeneler) bu yoldan bulur
+    mesh_yolu = AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', os.path.dirname(get_package_share_directory('satranc_robotu')))
+    return LaunchDescription([mesh_yolu, DeclareLaunchArgument('gz_args', default_value='-r empty.sdf'), DeclareLaunchArgument('rviz', default_value='false'), DeclareLaunchArgument('style', default_value='alu', choices=['alu', 'pink']), gazebo, rsp, clock, spawn_robot, spawn_board, *spawn_pieces,
                               controllers, executor, engine, rviz])
